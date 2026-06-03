@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Spark Academy App UI Viewer</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            /* خلفية متدرجة باللون الأحمر والأسود بناءً على الصورة المرفقة */
+            background: linear-gradient(180deg, #ffffff 0%, #ffffff 30%, #ffffff 70%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        /* منطقة العرض التفاعلية على كامل الشاشة */
+        .viewer-wrapper {
+            position: relative;
+            background: transparent;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            cursor: grab;
+        }
+        .viewer-wrapper:active {
+            cursor: grabbing;
+        }
+        /* أزرار تحكم عائمة متناسقة مع الثيم */
+        .controls {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 10;
+        }
+        .control-btn {
+            background-color: rgba(217, 63, 72, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        .control-btn:hover {
+            background-color: rgba(217, 63, 72, 1);
+            transform: scale(1.1);
+        }
+        /* حاوية الصورة القابلة للتكبير الفائق */
+        .image-content {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-origin: center center;
+            transition: transform 0.08s ease-out; /* حركة سريعة واستجابة فورية */
+        }
+        img {
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            user-select: none;
+            -webkit-user-drag: none;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="viewer-wrapper" id="viewer">
+        <div class="controls">
+            <button class="control-btn" onclick="zoomIn()" title="تكبير">+</button>
+            <button class="control-btn" onclick="zoomOut()" title="تصغير">-</button>
+            <button class="control-btn" onclick="resetZoom()" title="إعادة ضبط">⟳</button>
+        </div>
+        
+        <div class="image-content" id="imgContainer">
+            <img src="Spark-Academy-App-(User Interface).svg" alt="Spark Academy App (User Interface) 03" id="uiImage">
+        </div>
+    </div>
+
+    <script>
+        const container = document.getElementById('imgContainer');
+        const viewer = document.getElementById('viewer');
+        
+        let scale = 1;
+        let pointX = 0;
+        let pointY = 0;
+        let start = { x: 0, y: 0 };
+        let isPanning = false;
+
+        // إعدادات التكبير والتصغير الفائق والسريع
+        const ZOOM_STEP = 0.5;        // معدل التكبير بضغطة الزر (سريع جداً)
+        const WHEEL_MULTIPLIER = 1.4; // قوة التكبير ببكرة الماوس في اللفة الواحدة
+        const MAX_SCALE = 15;         // أقصى حد للتكبير (15 ضعف الحجم الأصلي)
+        const MIN_SCALE = 0.2;        // أقصى حد للتصغير
+
+        function updateTransform() {
+            container.style.transform = `translate(${pointX}px, ${pointY}px) scale(${scale})`;
+        }
+
+        function zoomIn() {
+            if (scale < MAX_SCALE) {
+                scale += ZOOM_STEP;
+                updateTransform();
+            }
+        }
+
+        function zoomOut() {
+            if (scale > MIN_SCALE) {
+                scale -= ZOOM_STEP;
+                updateTransform();
+            }
+        }
+
+        function resetZoom() {
+            scale = 1;
+            pointX = 0;
+            pointY = 0;
+            updateTransform();
+        }
+
+        // التكبير والتصغير فائق السرعة عبر بكرة الماوس
+        viewer.addEventListener('wheel', function (e) {
+            e.preventDefault();
+            let delta = (e.wheelDelta ? e.wheelDelta : -e.deltaY);
+            
+            if (delta > 0) {
+                scale *= WHEEL_MULTIPLIER;
+            } else {
+                scale /= WHEEL_MULTIPLIER;
+            }
+            
+            if (scale < MIN_SCALE) scale = MIN_SCALE;
+            if (scale > MAX_SCALE) scale = MAX_SCALE;
+            
+            updateTransform();
+        });
+
+        // سحب الصورة وتحريكها بسلاسة تامة بعد تكبيرها
+        viewer.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            start = { x: e.clientX - pointX, y: e.clientY - pointY };
+            isPanning = true;
+        });
+
+        window.addEventListener('mousemove', function (e) {
+            if (!isPanning) return;
+            pointX = e.clientX - start.x;
+            pointY = e.clientY - start.y;
+            updateTransform();
+        });
+
+        window.addEventListener('mouseup', function (e) {
+            isPanning = false;
+        });
+    </script>
+
+</body>
+</html>
